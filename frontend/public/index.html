@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>融媒体多栏目素材管理系统</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    [v-cloak] { display: none; }
+  </style>
+</head>
+<body class="bg-slate-50">
+  <div id="app" v-cloak>
+    <div class="min-h-screen flex">
+      <aside class="w-60 bg-slate-800 text-white flex flex-col">
+        <div class="px-5 py-5 border-b border-slate-700">
+          <div class="text-lg font-bold">融媒体素材管理</div>
+          <div class="text-xs text-slate-400 mt-1">端口 8923 / 3923</div>
+        </div>
+        <nav class="flex-1 py-3">
+          <button v-for="n in navs" :key="n.id" @click="tab = n.id"
+            :class="['w-full px-5 py-3 text-left flex items-center gap-3 text-sm transition',
+              tab === n.id ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700']">
+            <span class="text-lg">{{ n.icon }}</span>
+            <span>{{ n.name }}</span>
+          </button>
+        </nav>
+        <div class="px-5 py-3 border-t border-slate-700 text-xs text-slate-400">
+          <div>后端: http://localhost:8923</div>
+          <div>前端: http://localhost:3923</div>
+        </div>
+      </aside>
+
+      <main class="flex-1 overflow-y-auto">
+        <div class="max-w-7xl mx-auto p-6">
+          <!-- Dashboard -->
+          <div v-if="tab === 'dashboard'" class="space-y-6">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">运营控制台</h2>
+              <p class="text-slate-500 mt-1">融媒体多栏目素材统一管理</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div v-for="(c, i) in cards" :key="i"
+                :class="['rounded-xl p-5 bg-gradient-to-br text-white shadow-md', c.color]">
+                <div class="flex justify-between items-start">
+                  <div>
+                    <div class="text-sm opacity-90">{{ c.label }}</div>
+                    <div class="text-3xl font-bold mt-2">{{ c.value }}</div>
+                  </div>
+                  <div class="text-3xl opacity-80">{{ c.icon }}</div>
+                </div>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200">
+              <h3 class="font-semibold text-slate-800 mb-4">系统规则说明</h3>
+              <div class="grid md:grid-cols-3 gap-4 text-sm">
+                <div class="p-4 bg-blue-50 rounded-lg">
+                  <div class="font-semibold text-blue-700 mb-2">🔒 排期冲突校验</div>
+                  <div class="text-blue-600">新建或更新栏目排期时，系统自动校验同日期发布时段是否与已有排期重叠，冲突时禁止保存。</div>
+                </div>
+                <div class="p-4 bg-purple-50 rounded-lg">
+                  <div class="font-semibold text-purple-700 mb-2">📋 素材使用台账</div>
+                  <div class="text-purple-600">同一素材被多个栏目引用时，系统自动登记使用台账，记录引用栏目、排期、操作人。</div>
+                </div>
+                <div class="p-4 bg-amber-50 rounded-lg">
+                  <div class="font-semibold text-amber-700 mb-2">⏰ 外购时效管控</div>
+                  <div class="text-amber-600">外购素材设置使用时效，到期后自动限制剪辑导出，原创素材不受时效限制。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Columns -->
+          <div v-if="tab === 'columns'" class="space-y-4">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-slate-800">栏目管理</h2>
+              <button @click="openColumnModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">+ 新建栏目</button>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">栏目名称</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">描述</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">排期数</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">素材数</th>
+                    <th class="px-4 py-3 text-right font-semibold text-slate-600">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="c in columns" :key="c.id" class="border-b hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ c.name }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ c.description }}</td>
+                    <td class="px-4 py-3 text-center text-blue-600 font-medium">{{ c.scheduleCount }}</td>
+                    <td class="px-4 py-3 text-center text-purple-600 font-medium">{{ c.materialCount }}</td>
+                    <td class="px-4 py-3 text-right space-x-2">
+                      <button @click="openColumnModal(c)" class="text-blue-600 hover:underline">编辑</button>
+                      <button @click="deleteColumn(c.id)" class="text-red-600 hover:underline">删除</button>
+                    </td>
+                  </tr>
+                  <tr v-if="columns.length === 0"><td colspan="5" class="px-4 py-8 text-center text-slate-400">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Column Modal -->
+            <div v-if="modals.column" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="modals.column = false">
+              <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
+                <div class="px-5 py-4 border-b flex justify-between items-center">
+                  <h3 class="text-lg font-semibold text-slate-800">{{ editing.column ? '编辑栏目' : '新建栏目' }}</h3>
+                  <button @click="modals.column = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+                </div>
+                <div class="p-5 space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">栏目名称 *</label>
+                    <input v-model="form.column.name" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">描述</label>
+                    <textarea v-model="form.column.description" rows="3"
+                      class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                  </div>
+                </div>
+                <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
+                  <button @click="modals.column = false" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm">取消</button>
+                  <button @click="saveColumn" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">保存</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Materials -->
+          <div v-if="tab === 'materials'" class="space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <h2 class="text-2xl font-bold text-slate-800">素材管理</h2>
+              <div class="flex gap-2 items-center flex-wrap">
+                <input v-model="filter.materialKeyword" placeholder="搜索素材..."
+                  class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-48" />
+                <select v-model="filter.materialCategory" class="px-3 py-2 border border-slate-300 rounded-lg text-sm">
+                  <option value="all">全部</option>
+                  <option value="original">原创素材</option>
+                  <option value="purchased">外购素材</option>
+                </select>
+                <button @click="openMaterialModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">+ 上传素材</button>
+              </div>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">素材名称</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">类型</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">分类</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">时长(秒)</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">引用栏目</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">时效</th>
+                    <th class="px-4 py-3 text-right font-semibold text-slate-600">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="m in filteredMaterials" :key="m.id" :class="['border-b hover:bg-slate-50', m.isExpired ? 'bg-red-50' : '']">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ m.name }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ m.type }}</td>
+                    <td class="px-4 py-3">
+                      <span :class="['px-2 py-0.5 rounded-full text-xs font-medium',
+                        m.category === 'original' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700']">
+                        {{ m.category === 'original' ? '原创' : '外购' }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-center text-slate-600">{{ m.duration }}</td>
+                    <td class="px-4 py-3">
+                      <div class="flex flex-wrap gap-1">
+                        <span v-for="c in m.usedInColumns" :key="c.id" class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-600">{{ c.name }}</span>
+                        <span v-if="m.usedInColumns.length === 0" class="text-slate-400 text-xs">未引用</span>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3">
+                      <template v-if="m.category === 'purchased'">
+                        <span v-if="m.isExpired" class="px-2 py-0.5 rounded-full text-xs bg-red-100 text-red-700 font-medium">已过期</span>
+                        <span v-else class="text-xs text-slate-600">{{ m.expiryDate ? m.expiryDate.slice(0, 10) : '-' }}</span>
+                      </template>
+                      <span v-else class="text-xs text-emerald-600">永久有效</span>
+                    </td>
+                    <td class="px-4 py-3 text-right space-x-2">
+                      <button @click="checkExport(m)" class="text-emerald-600 hover:underline">导出检查</button>
+                      <button @click="openMaterialModal(m)" class="text-blue-600 hover:underline">编辑</button>
+                      <button @click="deleteMaterial(m.id)" class="text-red-600 hover:underline">删除</button>
+                    </td>
+                  </tr>
+                  <tr v-if="filteredMaterials.length === 0"><td colspan="7" class="px-4 py-8 text-center text-slate-400">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Material Modal -->
+            <div v-if="modals.material" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="modals.material = false">
+              <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg mx-4">
+                <div class="px-5 py-4 border-b flex justify-between items-center">
+                  <h3 class="text-lg font-semibold text-slate-800">{{ editing.material ? '编辑素材' : '上传素材' }}</h3>
+                  <button @click="modals.material = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+                </div>
+                <div class="p-5 space-y-4 max-h-[70vh] overflow-y-auto">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">素材名称 *</label>
+                    <input v-model="form.material.name" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-sm font-medium text-slate-700 mb-1">类型</label>
+                      <select v-model="form.material.type" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                        <option value="video">视频</option>
+                        <option value="audio">音频</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium text-slate-700 mb-1">时长(秒)</label>
+                      <input type="number" v-model.number="form.material.duration" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">素材分类 *</label>
+                    <div class="flex gap-4">
+                      <label class="flex items-center gap-2">
+                        <input type="radio" value="original" v-model="form.material.category" />
+                        <span class="text-sm">原创素材（永久有效）</span>
+                      </label>
+                      <label class="flex items-center gap-2">
+                        <input type="radio" value="purchased" v-model="form.material.category" />
+                        <span class="text-sm">外购素材（需设时效）</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div v-if="form.material.category === 'purchased'">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">使用截止日期 *</label>
+                    <input type="date" v-model="form.material.expiryDate" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">资源URL</label>
+                    <input v-model="form.material.url" class="w-full px-3 py-2 border border-slate-300 rounded-lg" placeholder="/uploads/..." />
+                  </div>
+                </div>
+                <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
+                  <button @click="modals.material = false" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm">取消</button>
+                  <button @click="saveMaterial" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">保存</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Export Check Modal -->
+            <div v-if="modals.exportCheck" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="modals.exportCheck = false">
+              <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+                <div class="px-5 py-4 border-b flex justify-between items-center">
+                  <h3 class="text-lg font-semibold text-slate-800">素材导出权限检查</h3>
+                  <button @click="modals.exportCheck = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+                </div>
+                <div class="p-5 space-y-3">
+                  <div class="p-4 rounded-lg" :style="{ backgroundColor: exportResult.allowed ? '#ecfdf5' : '#fef2f2' }">
+                    <div :class="['text-lg font-bold', exportResult.allowed ? 'text-emerald-700' : 'text-red-700']">
+                      {{ exportResult.allowed ? '✓ 允许导出' : '✗ 禁止导出' }}
+                    </div>
+                  </div>
+                  <div class="text-sm space-y-2">
+                    <div><span class="font-medium">素材：</span>{{ exportResult.material && exportResult.material.name }}</div>
+                    <div><span class="font-medium">分类：</span>{{ exportResult.material && (exportResult.material.category === 'original' ? '原创' : '外购') }}</div>
+                    <div v-if="exportResult.material && exportResult.material.category === 'purchased'">
+                      <span class="font-medium">有效期：</span>{{ exportResult.material.expiryDate || '-' }}
+                    </div>
+                    <div v-if="!exportResult.allowed && exportResult.reason"
+                      class="p-3 bg-red-50 border border-red-200 rounded-lg text-red-700">{{ exportResult.reason }}</div>
+                  </div>
+                </div>
+                <div class="px-5 py-3 border-t bg-slate-50 flex justify-end">
+                  <button @click="modals.exportCheck = false" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">关闭</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Schedules -->
+          <div v-if="tab === 'schedules'" class="space-y-4">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-slate-800">排期管理</h2>
+              <button @click="openScheduleModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">+ 新建排期</button>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">排期标题</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">所属栏目</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">播出日期</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">时段</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">引用素材</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">状态</th>
+                    <th class="px-4 py-3 text-right font-semibold text-slate-600">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="s in schedules" :key="s.id" class="border-b hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ s.title }}</td>
+                    <td class="px-4 py-3 text-blue-600">{{ s.columnName }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ s.broadcastDate }}</td>
+                    <td class="px-4 py-3 text-slate-600 font-mono">{{ s.startTime }} - {{ s.endTime }}</td>
+                    <td class="px-4 py-3"><span class="text-xs text-slate-600">{{ s.materials ? s.materials.length : 0 }} 个</span></td>
+                    <td class="px-4 py-3">
+                      <span :class="['px-2 py-0.5 rounded-full text-xs font-medium',
+                        s.status === 'published' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600']">
+                        {{ s.status === 'published' ? '已发布' : '草稿' }}
+                      </span>
+                    </td>
+                    <td class="px-4 py-3 text-right space-x-2">
+                      <button @click="openScheduleModal(s)" class="text-blue-600 hover:underline">编辑</button>
+                      <button @click="deleteSchedule(s.id)" class="text-red-600 hover:underline">删除</button>
+                    </td>
+                  </tr>
+                  <tr v-if="schedules.length === 0"><td colspan="7" class="px-4 py-8 text-center text-slate-400">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Schedule Modal -->
+            <div v-if="modals.schedule" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="modals.schedule = false">
+              <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col">
+                <div class="px-5 py-4 border-b flex justify-between items-center">
+                  <h3 class="text-lg font-semibold text-slate-800">{{ editing.schedule ? '编辑排期' : '新建排期' }}</h3>
+                  <button @click="modals.schedule = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+                </div>
+                <div class="p-5 space-y-4 overflow-y-auto flex-1">
+                  <div v-if="conflicts.length > 0" class="p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <div class="font-semibold text-red-700 mb-2">⚠ 检测到排期冲突：</div>
+                    <div v-for="(c, i) in conflicts" :key="i" class="text-sm text-red-600 ml-2">
+                      • {{ c.columnName }} - {{ c.scheduleTitle }}（{{ c.broadcastDate }} {{ c.startTime }}-{{ c.endTime }}）
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">所属栏目 *</label>
+                    <select v-model="form.schedule.columnId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                      <option value="">请选择栏目</option>
+                      <option v-for="c in columns" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">排期标题 *</label>
+                    <input v-model="form.schedule.title" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">播出日期 *</label>
+                    <input type="date" v-model="form.schedule.broadcastDate" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                  </div>
+                  <div class="grid grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-sm font-medium text-slate-700 mb-1">开始时间 *</label>
+                      <input type="time" v-model="form.schedule.startTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                    </div>
+                    <div>
+                      <label class="block text-sm font-medium text-slate-700 mb-1">结束时间 *</label>
+                      <input type="time" v-model="form.schedule.endTime" class="w-full px-3 py-2 border border-slate-300 rounded-lg" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">引用素材（自动登记使用台账）</label>
+                    <div class="max-h-48 overflow-y-auto border border-slate-200 rounded-lg p-2 space-y-1 scrollbar-thin">
+                      <label v-for="m in materials" :key="m.id"
+                        :class="['flex items-center gap-2 p-2 rounded cursor-pointer hover:bg-slate-50', m.isExpired ? 'opacity-50' : '']">
+                        <input type="checkbox" :value="m.id" v-model="form.schedule.materialIds" :disabled="m.isExpired" />
+                        <span class="text-sm flex-1">{{ m.name }}</span>
+                        <span :class="['text-xs px-2 py-0.5 rounded-full',
+                          m.category === 'original' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700']">
+                          {{ m.category === 'original' ? '原创' : '外购' }}
+                        </span>
+                        <span v-if="m.isExpired" class="text-xs text-red-600">已过期</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">状态</label>
+                    <select v-model="form.schedule.status" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                      <option value="draft">草稿</option>
+                      <option value="published">已发布</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
+                  <button @click="modals.schedule = false" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm">取消</button>
+                  <button @click="saveSchedule" :disabled="conflicts.length > 0"
+                    :class="['px-4 py-2 rounded-lg text-sm text-white',
+                      conflicts.length > 0 ? 'bg-slate-400 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700']">
+                    保存
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Permissions -->
+          <div v-if="tab === 'permissions'" class="space-y-4">
+            <div class="flex justify-between items-center">
+              <h2 class="text-2xl font-bold text-slate-800">栏目权限管理</h2>
+              <button @click="openPermissionModal()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">+ 配置权限</button>
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">栏目</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">角色</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">可读</th>
+                    <th class="px-4 py-3 text-center font-semibold text-slate-600">可写</th>
+                    <th class="px-4 py-3 text-right font-semibold text-slate-600">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="p in permissions" :key="p.id" class="border-b hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ p.columnName }}</td>
+                    <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700">{{ p.role }}</span></td>
+                    <td class="px-4 py-3 text-center">
+                      <button @click="togglePermission(p.id, 'canRead')"
+                        :class="['inline-flex items-center px-3 py-1 rounded-full text-xs font-medium',
+                          p.canRead ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500']">
+                        {{ p.canRead ? '✓ 允许' : '✗ 禁止' }}
+                      </button>
+                    </td>
+                    <td class="px-4 py-3 text-center">
+                      <button @click="togglePermission(p.id, 'canWrite')"
+                        :class="['inline-flex items-center px-3 py-1 rounded-full text-xs font-medium',
+                          p.canWrite ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500']">
+                        {{ p.canWrite ? '✓ 允许' : '✗ 禁止' }}
+                      </button>
+                    </td>
+                    <td class="px-4 py-3 text-right">
+                      <button @click="deletePermission(p.id)" class="text-red-600 hover:underline">删除</button>
+                    </td>
+                  </tr>
+                  <tr v-if="permissions.length === 0"><td colspan="5" class="px-4 py-8 text-center text-slate-400">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Permission Modal -->
+            <div v-if="modals.permission" class="fixed inset-0 z-40 flex items-center justify-center bg-black/40" @click.self="modals.permission = false">
+              <div class="bg-white rounded-xl shadow-2xl w-full max-w-md mx-4">
+                <div class="px-5 py-4 border-b flex justify-between items-center">
+                  <h3 class="text-lg font-semibold text-slate-800">配置栏目权限</h3>
+                  <button @click="modals.permission = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">×</button>
+                </div>
+                <div class="p-5 space-y-4">
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">栏目</label>
+                    <select v-model="form.permission.columnId" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                      <option value="">请选择栏目</option>
+                      <option v-for="c in columns" :key="c.id" :value="c.id">{{ c.name }}</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">角色</label>
+                    <select v-model="form.permission.role" class="w-full px-3 py-2 border border-slate-300 rounded-lg">
+                      <option v-for="r in roles" :key="r" :value="r">{{ r }}</option>
+                    </select>
+                  </div>
+                  <div class="flex gap-6">
+                    <label class="flex items-center gap-2">
+                      <input type="checkbox" v-model="form.permission.canRead" />
+                      <span class="text-sm">可读权限</span>
+                    </label>
+                    <label class="flex items-center gap-2">
+                      <input type="checkbox" v-model="form.permission.canWrite" />
+                      <span class="text-sm">可写权限</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="px-5 py-3 border-t bg-slate-50 flex justify-end gap-2">
+                  <button @click="modals.permission = false" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-600 text-sm">取消</button>
+                  <button @click="savePermission" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700">保存</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ledger -->
+          <div v-if="tab === 'ledger'" class="space-y-4">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <h2 class="text-2xl font-bold text-slate-800">素材使用台账</h2>
+              <input v-model="filter.ledger" placeholder="搜索..."
+                class="px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 w-48" />
+            </div>
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-50 border-b">
+                  <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">素材</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">引用栏目</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">排期</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">操作人</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">操作类型</th>
+                    <th class="px-4 py-3 text-left font-semibold text-slate-600">时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="l in filteredLedger" :key="l.id" class="border-b hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-800">{{ l.materialName }}</td>
+                    <td class="px-4 py-3 text-blue-600">{{ l.columnName }}</td>
+                    <td class="px-4 py-3 text-purple-600">{{ l.scheduleTitle }}</td>
+                    <td class="px-4 py-3 text-slate-600">{{ l.usedBy }}</td>
+                    <td class="px-4 py-3">
+                      <span class="px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-700">{{ l.action === 'reference' ? '引用' : l.action }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-slate-500 text-xs">{{ formatDate(l.usedAt) }}</td>
+                  </tr>
+                  <tr v-if="filteredLedger.length === 0"><td colspan="6" class="px-4 py-8 text-center text-slate-400">暂无数据</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Simulator -->
+          <div v-if="tab === 'simulator'" class="space-y-4">
+            <div>
+              <h2 class="text-2xl font-bold text-slate-800">规则模拟验证</h2>
+              <p class="text-slate-500 mt-1">模拟运营场景，校验排期冲突、时效拦截、台账登记规则</p>
+            </div>
+            <div class="grid md:grid-cols-3 gap-4">
+              <button @click="testConflict"
+                class="p-6 bg-gradient-to-br from-blue-500 to-blue-600 text-white rounded-xl text-left shadow-md hover:shadow-lg transition">
+                <div class="text-3xl mb-2">🕒</div>
+                <div class="font-bold text-lg">排期冲突校验</div>
+                <div class="text-sm opacity-90 mt-1">模拟同日期同时段多栏目排期，验证冲突拦截规则</div>
+              </button>
+              <button @click="testExpiry"
+                class="p-6 bg-gradient-to-br from-amber-500 to-amber-600 text-white rounded-xl text-left shadow-md hover:shadow-lg transition">
+                <div class="text-3xl mb-2">⏰</div>
+                <div class="font-bold text-lg">素材时效拦截</div>
+                <div class="text-sm opacity-90 mt-1">模拟过期外购素材导出操作，验证时效拦截规则</div>
+              </button>
+              <button @click="testLedger"
+                class="p-6 bg-gradient-to-br from-purple-500 to-purple-600 text-white rounded-xl text-left shadow-md hover:shadow-lg transition">
+                <div class="text-3xl mb-2">📋</div>
+                <div class="font-bold text-lg">使用台账登记</div>
+                <div class="text-sm opacity-90 mt-1">模拟多栏目引用同一素材，验证自动登记台账</div>
+              </button>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-4 shadow-lg">
+              <div class="flex justify-between items-center mb-3">
+                <span class="text-emerald-400 font-mono text-sm font-bold">▶ 执行日志</span>
+                <button @click="logs = []" class="text-xs text-slate-400 hover:text-white">清空</button>
+              </div>
+              <div class="bg-black rounded-lg p-4 max-h-96 overflow-y-auto font-mono text-xs scrollbar-thin">
+                <div v-if="logs.length === 0" class="text-slate-500">等待执行测试...</div>
+                <div v-for="l in logs" :key="l.id"
+                  :class="['mb-1',
+                    l.type === 'success' ? 'text-emerald-400' :
+                    l.type === 'error' ? 'text-red-400' :
+                    l.type === 'warning' ? 'text-yellow-400' : 'text-slate-300']">
+                  <span class="text-slate-500">[{{ l.time }}]</span> {{ l.msg }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Toast -->
+      <div class="fixed top-4 right-4 z-50 space-y-2">
+        <transition-group name="fade">
+          <div v-for="t in toasts" :key="t.id"
+            :class="['px-4 py-2 rounded-lg shadow-lg text-white text-sm',
+              t.type === 'success' ? 'bg-emerald-500' :
+              t.type === 'error' ? 'bg-red-500' :
+              t.type === 'warning' ? 'bg-amber-500' : 'bg-blue-500']">
+            {{ t.msg }}
+          </div>
+        </transition-group>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, reactive, computed, watch, onMounted } = Vue;
+    const API_BASE = 'http://localhost:8923/api';
+
+    createApp({
+      setup() {
+        const tab = ref('dashboard');
+        const navs = [
+          { id: 'dashboard', name: '控制台', icon: '📊' },
+          { id: 'columns', name: '栏目管理', icon: '📺' },
+          { id: 'materials', name: '素材管理', icon: '🎬' },
+          { id: 'schedules', name: '排期管理', icon: '📅' },
+          { id: 'permissions', name: '权限配置', icon: '🔐' },
+          { id: 'ledger', name: '使用台账', icon: '📋' },
+          { id: 'simulator', name: '规则验证', icon: '🧪' }
+        ];
+        const roles = ['admin', 'editor', 'viewer'];
+
+        const columns = ref([]);
+        const materials = ref([]);
+        const schedules = ref([]);
+        const permissions = ref([]);
+        const ledger = ref([]);
+        const conflicts = ref([]);
+        const logs = ref([]);
+        const toasts = ref([]);
+        const exportResult = reactive({ allowed: false, reason: '', material: null });
+
+        const modals = reactive({ column: false, material: false, schedule: false, permission: false, exportCheck: false });
+        const editing = reactive({ column: null, material: null, schedule: null });
+        const form = reactive({
+          column: { name: '', description: '' },
+          material: { name: '', type: 'video', category: 'original', duration: 0, url: '', expiryDate: '' },
+          schedule: { columnId: '', title: '', broadcastDate: '', startTime: '', endTime: '', materialIds: [], status: 'draft' },
+          permission: { columnId: '', role: 'editor', canRead: true, canWrite: false }
+        });
+        const filter = reactive({ materialCategory: 'all', materialKeyword: '', ledger: '' });
+
+        const toast = (msg, type = 'info') => {
+          const id = Date.now() + Math.random();
+          toasts.value.push({ id, msg, type });
+          setTimeout(() => { toasts.value = toasts.value.filter(t => t.id !== id); }, 3000);
+        };
+
+        const log = (msg, type = 'info') => {
+          logs.value = [{ id: Date.now() + Math.random(), msg, type, time: new Date().toLocaleTimeString('zh-CN') }, ...logs.value].slice(0, 50);
+        };
+
+        const apiCall = async (path, options = {}) => {
+          const res = await fetch(API_BASE + path, {
+            headers: { 'Content-Type': 'application/json' },
+            ...options,
+            body: options.body ? JSON.stringify(options.body) : undefined
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || '请求失败');
+          return data;
+        };
+
+        const loadAll = async () => {
+          try {
+            const [c, m, s, p, l] = await Promise.all([
+              apiCall('/columns'),
+              apiCall('/materials'),
+              apiCall('/schedules'),
+              apiCall('/permissions'),
+              apiCall('/ledger')
+            ]);
+            columns.value = c;
+            materials.value = m;
+            schedules.value = s;
+            permissions.value = p;
+            ledger.value = l;
+          } catch (e) { console.error(e); }
+        };
+
+        const cards = computed(() => [
+          { label: '栏目总数', value: columns.value.length, color: 'from-blue-500 to-blue-600', icon: '📺' },
+          { label: '素材总数', value: materials.value.length, color: 'from-purple-500 to-purple-600', icon: '🎬' },
+          { label: '排期总数', value: schedules.value.length, color: 'from-emerald-500 to-emerald-600', icon: '📅' },
+          { label: '引用台账', value: ledger.value.length, color: 'from-amber-500 to-amber-600', icon: '📋' },
+          { label: '过期素材', value: materials.value.filter(m => m.isExpired).length, color: 'from-red-500 to-red-600', icon: '⚠️' }
+        ]);
+
+        const filteredMaterials = computed(() => {
+          let list = materials.value;
+          if (filter.materialCategory !== 'all') list = list.filter(m => m.category === filter.materialCategory);
+          if (filter.materialKeyword) {
+            const kw = filter.materialKeyword.toLowerCase();
+            list = list.filter(m => m.name.toLowerCase().includes(kw));
+          }
+          return list;
+        });
+
+        const filteredLedger = computed(() => {
+          if (!filter.ledger) return ledger.value;
+          const kw = filter.ledger;
+          return ledger.value.filter(l =>
+            l.materialName.includes(kw) || l.columnName.includes(kw) || l.scheduleTitle.includes(kw));
+        });
+
+        const formatDate = (d) => new Date(d).toLocaleString('zh-CN');
+
+        // Columns
+        const openColumnModal = (c) => {
+          if (c) { editing.column = c.id; form.column = { name: c.name, description: c.description }; }
+          else { editing.column = null; form.column = { name: '', description: '' }; }
+          modals.column = true;
+        };
+        const saveColumn = async () => {
+          try {
+            if (!form.column.name.trim()) throw new Error('栏目名称不能为空');
+            if (editing.column) await apiCall('/columns/' + editing.column, { method: 'PUT', body: form.column });
+            else await apiCall('/columns', { method: 'POST', body: form.column });
+            toast(editing.column ? '更新成功' : '创建成功', 'success');
+            modals.column = false; loadAll();
+          } catch (e) { toast(e.message, 'error'); }
+        };
+        const deleteColumn = async (id) => {
+          if (!confirm('确定删除该栏目？')) return;
+          try { await apiCall('/columns/' + id, { method: 'DELETE' }); toast('删除成功', 'success'); loadAll(); }
+          catch (e) { toast(e.message, 'error'); }
+        };
+
+        // Materials
+        const openMaterialModal = (m) => {
+          if (m) {
+            editing.material = m.id;
+            form.material = { name: m.name, type: m.type, category: m.category, duration: m.duration, url: m.url, expiryDate: m.expiryDate ? m.expiryDate.slice(0, 10) : '' };
+          } else {
+            editing.material = null;
+            form.material = { name: '', type: 'video', category: 'original', duration: 0, url: '', expiryDate: '' };
+          }
+          modals.material = true;
+        };
+        const saveMaterial = async () => {
+          try {
+            if (!form.material.name.trim()) throw new Error('素材名称不能为空');
+            if (form.material.category === 'purchased' && !form.material.expiryDate) throw new Error('外购素材必须设置使用时效');
+            const body = { ...form.material, expiryDate: form.material.category === 'purchased' ? new Date(form.material.expiryDate + 'T23:59:59').toISOString() : null };
+            if (editing.material) await apiCall('/materials/' + editing.material, { method: 'PUT', body });
+            else await apiCall('/materials', { method: 'POST', body });
+            toast(editing.material ? '更新成功' : '创建成功', 'success');
+            modals.material = false; loadAll();
+          } catch (e) { toast(e.message, 'error'); }
+        };
+        const deleteMaterial = async (id) => {
+          if (!confirm('确定删除该素材？')) return;
+          try { await apiCall('/materials/' + id, { method: 'DELETE' }); toast('删除成功', 'success'); loadAll(); }
+          catch (e) { toast(e.message, 'error'); }
+        };
+        const checkExport = async (m) => {
+          try {
+            const res = await apiCall(`/materials/${m.id}/export-check`);
+            Object.assign(exportResult, res);
+            modals.exportCheck = true;
+          } catch (e) { toast(e.message, 'error'); }
+        };
+
+        // Schedules
+        const openScheduleModal = (s) => {
+          const today = new Date().toISOString().slice(0, 10);
+          if (s) {
+            editing.schedule = s.id;
+            form.schedule = { columnId: s.columnId, title: s.title, broadcastDate: s.broadcastDate, startTime: s.startTime, endTime: s.endTime, materialIds: [...(s.materialIds || [])], status: s.status };
+          } else {
+            editing.schedule = null;
+            form.schedule = { columnId: '', title: '', broadcastDate: today, startTime: '09:00', endTime: '10:00', materialIds: [], status: 'draft' };
+          }
+          conflicts.value = [];
+          modals.schedule = true;
+        };
+        const checkConflict = async () => {
+          if (!form.schedule.broadcastDate || !form.schedule.startTime || !form.schedule.endTime) return;
+          try {
+            let url = `/schedules/conflicts/check?broadcastDate=${form.schedule.broadcastDate}&startTime=${form.schedule.startTime}&endTime=${form.schedule.endTime}`;
+            if (editing.schedule) url += `&excludeId=${editing.schedule}`;
+            const res = await apiCall(url);
+            conflicts.value = res.conflicts || [];
+          } catch (e) {}
+        };
+        watch(() => [form.schedule.broadcastDate, form.schedule.startTime, form.schedule.endTime], checkConflict);
+        const saveSchedule = async () => {
+          try {
+            if (!form.schedule.columnId || !form.schedule.title || !form.schedule.broadcastDate || !form.schedule.startTime || !form.schedule.endTime) {
+              throw new Error('请填写完整信息');
+            }
+            if (editing.schedule) await apiCall('/schedules/' + editing.schedule, { method: 'PUT', body: form.schedule });
+            else await apiCall('/schedules', { method: 'POST', body: form.schedule });
+            toast(editing.schedule ? '更新成功' : '创建成功', 'success');
+            modals.schedule = false; loadAll();
+          } catch (e) {
+            if (e.message.includes('冲突')) toast('排期时间冲突，请检查', 'error');
+            else toast(e.message, 'error');
+          }
+        };
+        const deleteSchedule = async (id) => {
+          if (!confirm('确定删除该排期？')) return;
+          try { await apiCall('/schedules/' + id, { method: 'DELETE' }); toast('删除成功', 'success'); loadAll(); }
+          catch (e) { toast(e.message, 'error'); }
+        };
+
+        // Permissions
+        const openPermissionModal = () => {
+          form.permission = { columnId: '', role: 'editor', canRead: true, canWrite: false };
+          modals.permission = true;
+        };
+        const savePermission = async () => {
+          try {
+            await apiCall('/permissions', { method: 'POST', body: form.permission });
+            toast('创建成功', 'success');
+            modals.permission = false; loadAll();
+          } catch (e) { toast(e.message, 'error'); }
+        };
+        const togglePermission = async (id, field) => {
+          const p = permissions.value.find(x => x.id === id);
+          if (!p) return;
+          try {
+            await apiCall('/permissions/' + id, { method: 'PUT', body: { ...p, [field]: !p[field] } });
+            toast('更新成功', 'success'); loadAll();
+          } catch (e) { toast(e.message, 'error'); }
+        };
+        const deletePermission = async (id) => {
+          if (!confirm('确定删除该权限？')) return;
+          try { await apiCall('/permissions/' + id, { method: 'DELETE' }); toast('删除成功', 'success'); loadAll(); }
+          catch (e) { toast(e.message, 'error'); }
+        };
+
+        // Simulator Tests
+        const testConflict = async () => {
+          log('【测试1】模拟同时段多栏目排期冲突校验...', 'info');
+          try {
+            const today = new Date().toISOString().slice(0, 10);
+            const col1 = columns.value[0]?.id || 'col-001';
+            const col2 = columns.value[1]?.id || 'col-002';
+            const mat1 = materials.value[0]?.id || 'mat-001';
+            await apiCall('/schedules', {
+              method: 'POST',
+              body: { columnId: col1, title: '[测试] 晚间新闻 ' + Date.now(), broadcastDate: today, startTime: '19:00', endTime: '20:00', materialIds: [mat1], status: 'draft' }
+            });
+            log('✓ 第一条排期创建成功：19:00-20:00', 'success');
+            try {
+              await apiCall('/schedules', {
+                method: 'POST',
+                body: { columnId: col2, title: '[测试] 冲突排期 ' + Date.now(), broadcastDate: today, startTime: '19:30', endTime: '20:30', materialIds: [], status: 'draft' }
+              });
+              log('✗ 错误：第二条冲突排期未被拦截', 'error');
+            } catch (e) {
+              log('✓ 第二条冲突排期（19:30-20:30）已被系统拦截：' + e.message, 'success');
+            }
+            loadAll();
+          } catch (e) { log('操作失败：' + e.message, 'error'); }
+        };
+        const testExpiry = async () => {
+          log('【测试2】模拟过期外购素材导出时效拦截...', 'info');
+          const expired = materials.value.find(m => m.isExpired);
+          const original = materials.value.find(m => m.category === 'original');
+          if (expired) {
+            const res = await apiCall(`/materials/${expired.id}/export-check`);
+            log(res.allowed ? `✗ 错误：${expired.name}应被禁止但允许` : `✓ 过期外购素材「${expired.name}」导出检查：已拦截 - ${res.reason}`,
+              res.allowed ? 'error' : 'success');
+          } else { log('ℹ 未找到已过期素材，可在素材管理中创建', 'warning'); }
+          if (original) {
+            const res = await apiCall(`/materials/${original.id}/export-check`);
+            log(res.allowed ? `✓ 原创素材「${original.name}」导出检查：允许导出` : '✗ 错误：原创素材不应被限制',
+              res.allowed ? 'success' : 'error');
+          }
+        };
+        const testLedger = async () => {
+          log('【测试3】同一素材被多栏目引用自动登记台账...', 'info');
+          try {
+            const today = new Date().toISOString().slice(0, 10);
+            const sharedMat = materials.value.find(m => !m.isExpired) || materials.value[0];
+            for (let i = 0; i < Math.min(columns.value.length, 2); i++) {
+              try {
+                await apiCall('/schedules', {
+                  method: 'POST',
+                  body: {
+                    columnId: columns.value[i].id,
+                    title: `[台账测试] ${columns.value[i].name} ${i + 1}`,
+                    broadcastDate: today,
+                    startTime: `${10 + i * 2}:00`,
+                    endTime: `${11 + i * 2}:00`,
+                    materialIds: [sharedMat.id],
+                    status: 'draft'
+                  }
+                });
+                log(`✓ ${columns.value[i].name}引用素材「${sharedMat.name}」成功`, 'success');
+              } catch (e) { log(`${columns.value[i].name}: ${e.message}`, 'warning'); }
+            }
+            const l = await apiCall(`/ledger?materialId=${sharedMat.id}`);
+            log(`✓ 素材「${sharedMat.name}」台账记录：共 ${l.length} 条引用记录`, 'success');
+            loadAll();
+          } catch (e) { log('操作失败：' + e.message, 'error'); }
+        };
+
+        onMounted(loadAll);
+
+        return {
+          tab, navs, roles, columns, materials, schedules, permissions, ledger, conflicts, logs, toasts, exportResult,
+          modals, editing, form, filter, cards, filteredMaterials, filteredLedger,
+          formatDate,
+          openColumnModal, saveColumn, deleteColumn,
+          openMaterialModal, saveMaterial, deleteMaterial, checkExport,
+          openScheduleModal, saveSchedule, deleteSchedule,
+          openPermissionModal, savePermission, togglePermission, deletePermission,
+          testConflict, testExpiry, testLedger
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>

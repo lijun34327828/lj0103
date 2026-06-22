@@ -1,0 +1,12 @@
+{
+  "name": "media-material-frontend",
+  "version": "1.0.0",
+  "description": "融媒体多栏目素材管理系统前端",
+  "main": "frontend-server.js",
+  "scripts": {
+    "start": "node frontend-server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
