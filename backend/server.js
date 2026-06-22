@@ -3,6 +3,8 @@ const cors = require('cors');
 const bodyParser = require('body-parser');
 const path = require('path');
 
+const { authMiddleware } = require('./middleware/auth');
+
 const columnRoutes = require('./routes/columns');
 const materialRoutes = require('./routes/materials');
 const scheduleRoutes = require('./routes/schedules');
@@ -16,8 +18,16 @@ app.use(cors());
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 
+app.use(authMiddleware);
+
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', service: '融媒体多栏目素材管理系统', timestamp: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    service: '融媒体多栏目素材管理系统',
+    timestamp: new Date().toISOString(),
+    operator: req.operator,
+    role: req.role
+  });
 });
 
 app.use('/api/columns', columnRoutes);
@@ -40,8 +50,13 @@ app.listen(PORT, () => {
   console.log(`  GET  /api/schedules                  - 排期列表`);
   console.log(`  GET  /api/permissions                - 权限列表`);
   console.log(`  GET  /api/ledger                     - 使用台账`);
-  console.log(`  POST /api/schedules                  - 新建排期（自动校验冲突）`);
-  console.log(`  GET  /api/materials/:id/export-check - 素材导出时效检查`);
+  console.log(`  POST /api/schedules                  - 新建排期（自动校验冲突+权限）`);
+  console.log(`  GET  /api/materials/:id/export-check - 素材导出时效检查（获取token）`);
+  console.log(`  POST /api/materials/:id/export-confirm - 素材导出二次确认（使用token）`);
+  console.log(``);
+  console.log(`权限说明：`);
+  console.log(`  请求头携带: x-operator (操作人ID), x-role (角色: editor/viewer)`);
+  console.log(`  写操作需对应栏目 canWrite=true, 跨栏目引用素材需来源栏目 canRead=true`);
 });
 
 module.exports = app;

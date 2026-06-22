@@ -16,6 +16,7 @@ const db = {
       duration: 120,
       url: '/uploads/city-aerial.mp4',
       uploader: 'admin',
+      sourceColumnId: 'col-001',
       createdAt: '2025-06-01T00:00:00.000Z',
       expiryDate: null
     },
@@ -27,6 +28,7 @@ const db = {
       duration: 30,
       url: '/uploads/news-intro.mp4',
       uploader: 'admin',
+      sourceColumnId: 'col-001',
       createdAt: '2025-01-01T00:00:00.000Z',
       expiryDate: '2025-12-31T23:59:59.000Z'
     },
@@ -38,6 +40,7 @@ const db = {
       duration: 3600,
       url: '/uploads/concert.mp4',
       uploader: 'content-mgr',
+      sourceColumnId: 'col-003',
       createdAt: '2025-03-15T00:00:00.000Z',
       expiryDate: '2026-06-20T23:59:59.000Z'
     },
@@ -49,6 +52,7 @@ const db = {
       duration: 1800,
       url: '/uploads/interview.mp4',
       uploader: 'content-mgr',
+      sourceColumnId: 'col-002',
       createdAt: '2025-06-10T00:00:00.000Z',
       expiryDate: null
     }
@@ -79,6 +83,15 @@ const db = {
     {
       id: 'ulg-001',
       materialId: 'mat-001',
+      columnId: 'col-001',
+      scheduleId: 'sch-001',
+      usedBy: 'admin',
+      usedAt: '2026-06-20T10:00:00.000Z',
+      action: 'reference'
+    },
+    {
+      id: 'ulg-002',
+      materialId: 'mat-002',
       columnId: 'col-001',
       scheduleId: 'sch-001',
       usedBy: 'admin',
